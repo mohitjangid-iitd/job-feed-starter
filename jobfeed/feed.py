@@ -28,7 +28,7 @@ def dedupe(jobs):
     """Remove the same post listed twice (same company + title + city)."""
     seen, out = set(), []
     for j in jobs:
-        k = (j["company"].lower(), j["title"].lower(), j["city"].lower())
+        k = (j["company"].strip().lower(), j["title"].strip().lower(), j["city"].strip().lower())
         if k not in seen:
             seen.add(k)
             out.append(j)
@@ -36,3 +36,19 @@ def dedupe(jobs):
 
 def fresher_feed(jobs):
     return [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs) if is_fresher(j)]
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    jobs = [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs)]
+
+    if fresher_only:
+        jobs = [j for j in jobs if is_fresher(j)]
+    
+    if city:
+        ct = normalize_city(city)
+        jobs = [j for j in jobs if j["city"] == ct]
+    
+    if role_contains:
+        r = role_contains.strip().lower()
+        jobs = [j for j in jobs if r in j["title"].lower() or r in j.get("description", "").lower()]
+
+    return jobs
